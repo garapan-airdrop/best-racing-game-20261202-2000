@@ -7,7 +7,7 @@
 // Usage: node main.ts            (writes to /output)
 //        MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -21,8 +21,13 @@ if (!existsSync(gameDir)) throw new Error(`no game/ directory at ${gameDir}`);
 if (!existsSync(shotsDir)) throw new Error(`no screenshots/ directory at ${shotsDir}`);
 
 // Start from a clean output directory so stale files can never leak in.
-rmSync(outDir, { recursive: true, force: true });
+// Never remove the directory itself: on the grader it is a mount point
+// owned by someone else, and removing it fails with EACCES. Empty it
+// in place instead, leaving the directory standing.
 mkdirSync(outDir, { recursive: true });
+for (const entry of readdirSync(outDir)) {
+  rmSync(join(outDir, entry), { recursive: true, force: true });
+}
 
 // Copy the playable game and its renders into the output directory.
 cpSync(gameDir, join(outDir, 'game'), { recursive: true });
